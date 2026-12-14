@@ -1,0 +1,5 @@
+{% if result.has_other_pages %}<nav class="breadcrumbs" aria-label="Pagination">
+{% if result.has_previous %}<a href="?page={{ result.previous_page_number }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}">Previous</a>{% endif %}
+<span>Page {{ result.number }} of {{ result.paginator.num_pages }}</span>
+{% if result.has_next %}<a href="?page={{ result.next_page_number }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}">Next</a>{% endif %}
+</nav>{% endif %}

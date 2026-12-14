@@ -1,0 +1,10 @@
+{% extends 'workspaces/base.html' %}
+{% block title %}{{ item.title }} · Fieldnote{% endblock %}
+{% block content %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'workspace' space.pk %}">{{ space.name }}</a>
+{% for p in ancestors %}<span aria-hidden="true">›</span><a href="{% url 'page' space.pk p.pk %}">{{ p.title }}</a>{% endfor %}</nav>
+<h1>{{ item.title }}</h1>
+<div class="page-tools"><form action="{% url 'page_favourite' space.pk item.pk %}" method="post">{% csrf_token %}<input type="hidden" name="favourite" value="{% if is_favourite %}0{% else %}1{% endif %}"><button>{% if is_favourite %}Remove favourite{% else %}Add to favourites{% endif %}</button></form><a class="button" href="{% url 'page_move' space.pk item.pk %}">Move page</a></div><form method="post">{% csrf_token %}{{ form.as_p }}<button class="primary">Save page</button></form>
+<h2>Subpages</h2><ul class="cards">{% for p in children %}<li><form action="{% url 'page_visit' space.pk p.pk %}" method="post">{% csrf_token %}<button class="nav-page">{{ p.title }}</button></form></li>{% empty %}<li>No subpages yet.</li>{% endfor %}</ul>
+<p><a class="button" href="{% url 'page_add' space.pk %}?parent={{ item.pk }}">+ New subpage</a></p>
+<form action="{% url 'page_trash' space.pk item.pk %}" method="post">{% csrf_token %}<button class="danger">Move page to trash</button></form>
+{% endblock %}

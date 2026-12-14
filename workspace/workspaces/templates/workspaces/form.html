@@ -1,0 +1,4 @@
+{% extends 'workspaces/base.html' %}
+{% block title %}{{ heading }} · Fieldnote{% endblock %}
+{% block content %}<h1>{{ heading }}</h1><form method="post">{% csrf_token %}{{ form.as_p }}<button class="primary">Save</button></form>
+{% if not user.is_authenticated %}<p><a href="{% url 'login' %}">Back to sign in</a></p>{% endif %}{% endblock %}

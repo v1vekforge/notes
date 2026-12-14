@@ -1,0 +1,4 @@
+{% extends 'workspaces/base.html' %}
+{% block content %}<p class="overline">Your library</p><h1>Workspaces</h1><p>Choose a workspace to start writing.</p>
+<ul class="cards">{% for w in spaces %}<li><a href="{% url 'workspace' w.pk %}"><strong>{{ w.name }}</strong>{% if w.description %}<span>{{ w.description }}</span>{% endif %}</a></li>{% empty %}<li>You don’t have any workspaces yet.</li>{% endfor %}</ul>
+<a class="button" href="{% url 'workspace_add' %}">Create workspace</a>{% endblock %}
