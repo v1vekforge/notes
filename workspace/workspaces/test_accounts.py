@@ -120,3 +120,31 @@ class EmailAccountTests(TestCase):
         MailQuota.objects.create(key="new", window_started_at=now,count=3)
         call_command("prune_mail_quotas")
         self.assertEqual(list(MailQuota.objects.values_list("key",flat=True)),["new"])
+
+    def test_verify_form_keeps_same_origin_and_rejects_null_origin(self):
+        self.make_account(verified=False)
+        client = Client(enforce_csrf_checks=True)
+        client.login(username="reader@example.com", password=self.old)
+        client.get(reverse("verification_pending"))
+        csrf = client.cookies["csrftoken"].value
+        client.post(reverse("verification_resend"), {"csrfmiddlewaretoken": csrf})
+        redir = client.get(self.link().path)
+        self.assertEqual(redir["Referrer-Policy"], "no-referrer")
+        form = client.get(redir.url)
+        self.assertEqual(form["Referrer-Policy"], "same-origin")
+        csrf = client.cookies["csrftoken"].value
+        self.assertEqual(client.post(redir.url, {"csrfmiddlewaretoken": csrf}, HTTP_ORIGIN="null").status_code, 403)
+        self.assertContains(client.post(redir.url, {"csrfmiddlewaretoken": csrf}, HTTP_ORIGIN="http://testserver"), "Email verified")
+
+    def test_reset_form_keeps_same_origin_and_rejects_cross_site_origin(self):
+        self.make_account()
+        client = Client(enforce_csrf_checks=True)
+        client.get(reverse("password_reset"))
+        csrf = client.cookies["csrftoken"].value
+        client.post(reverse("password_reset"), {"email":"reader@example.com", "csrfmiddlewaretoken":csrf})
+        redir = client.get(self.link().path)
+        self.assertEqual(redir["Referrer-Policy"], "no-referrer")
+        self.assertEqual(client.get(redir.url)["Referrer-Policy"], "same-origin")
+        payload = {"new_password1":self.new, "new_password2":self.new, "csrfmiddlewaretoken":client.cookies["csrftoken"].value}
+        self.assertEqual(client.post(redir.url,payload,HTTP_ORIGIN="https://untrusted.example").status_code,403)
+        self.assertRedirects(client.post(redir.url,payload,HTTP_ORIGIN="http://testserver"), reverse("password_reset_complete"))

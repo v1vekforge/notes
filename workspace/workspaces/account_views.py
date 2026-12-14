@@ -75,7 +75,9 @@ def _account_from_uid(uid, lock=False):
 def verification_confirm(request, uid, token):
     def page(state, status=200):
         response = render(request, "workspaces/verification.html", {"state": state}, status=status)
-        response["Referrer-Policy"] = "no-referrer"
+        # The clean form has no token in its URL. On Chrome, no-referrer on a
+        # form document sends Origin: null on POST, which Django correctly rejects.
+        response["Referrer-Policy"] = "same-origin"
         return response
 
     if token != "confirm":
@@ -151,5 +153,8 @@ class RecoveryConfirm(PasswordResetConfirmView):
                 response = super().dispatch(request, *args, **kwargs)
         else:
             response = super().dispatch(request, *args, **kwargs)
-        response["Referrer-Policy"] = "no-referrer"
+        # Keep bearer-token redirects private, but allow same-origin form POSTs
+        # from the token-free confirmation page so CSRF checks still work.
+        is_clean_form = kwargs.get("token") == self.reset_url_token
+        response["Referrer-Policy"] = "same-origin" if is_clean_form else "no-referrer"
         return response
