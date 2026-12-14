@@ -7,6 +7,7 @@ from django.db import models
 class Account(AbstractUser):
     # Store the normalized email as both username (Django auth identifier) and email.
     email = models.EmailField(unique=True)
+    email_verified_at = models.DateTimeField(null=True, blank=True)
 
 
 class Workspace(models.Model):
@@ -50,3 +51,9 @@ class PageVisit(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=("account", "page"), name="unique_account_page_visit")]
         indexes = [models.Index(fields=("account", "last_seen"))]
+
+
+class MailQuota(models.Model):
+    key = models.CharField(primary_key=True, max_length=64)
+    window_started_at = models.DateTimeField(db_index=True)
+    count = models.PositiveIntegerField(default=0)

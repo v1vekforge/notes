@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_safe
 
+from .account_views import send_verification
 from .forms import MoveForm, PageForm, RegisterForm, WorkspaceForm
 from .models import Page, PageVisit, Workspace
 
@@ -59,7 +60,8 @@ def register(request):
             form.add_error("email", "This email is already registered.")
         else:
             login(request, user)
-            return redirect("home")
+            send_verification(request, user)
+            return redirect("verification_pending")
     return render(request, "workspaces/form.html", {"form": form, "heading": "Create an account"})
 
 

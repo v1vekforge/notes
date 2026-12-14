@@ -1,4 +1,5 @@
 from django.test import Client, TestCase
+from django.utils import timezone
 from django.urls import reverse
 
 from .models import Account, Page, Workspace
@@ -12,12 +13,13 @@ class WorkspaceFlowTests(TestCase):
         self.other = Account.objects.create_user("other@example.com", "other@example.com", self.password)
         self.space = Workspace.objects.create(owner=self.owner, name="Study")
         self.other_space = Workspace.objects.create(owner=self.other, name="Private space")
+        Account.objects.filter(pk__in=[self.owner.pk, self.other.pk]).update(email_verified_at=timezone.now())
         self.client.force_login(self.owner)
 
     def test_registration_creates_personal_space_and_hashes_password(self):
         c = Client()
         result = c.post(reverse("register"), {"email":"NEW@example.com", "password1":self.password, "password2":self.password})
-        self.assertRedirects(result, reverse("home"))
+        self.assertRedirects(result, reverse("verification_pending"))
         new = Account.objects.get(email="new@example.com")
         self.assertEqual(new.username, "new@example.com")
         self.assertNotEqual(new.password, self.password)

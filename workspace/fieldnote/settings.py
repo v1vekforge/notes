@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -24,6 +25,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "workspaces.account_security.VerificationGate",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -67,3 +69,28 @@ SESSION_COOKIE_SAMESITE = "Lax"
 SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 SECURE_REFERRER_POLICY = "same-origin"
 DATA_UPLOAD_MAX_MEMORY_SIZE = 524288
+
+# Account email links are built from configuration, never the HTTP Host header.
+
+FIELDNOTE_PUBLIC_ORIGIN = os.getenv("FIELDNOTE_PUBLIC_ORIGIN", "http://127.0.0.1:8000" if DEBUG else "").rstrip("/")
+_origin = urlsplit(FIELDNOTE_PUBLIC_ORIGIN)
+if (
+    _origin.scheme not in ({"http", "https"} if DEBUG else {"https"})
+    or not _origin.hostname or _origin.hostname not in ALLOWED_HOSTS
+    or _origin.username or _origin.password or _origin.path or _origin.query or _origin.fragment
+):
+    raise ImproperlyConfigured("FIELDNOTE_PUBLIC_ORIGIN must be a configured, trusted origin.")
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = os.getenv("FIELDNOTE_FROM_EMAIL", "Fieldnote <no-reply@example.test>")
+EMAIL_TIMEOUT = 8
+if not DEBUG:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = os.getenv("FIELDNOTE_SMTP_HOST")
+    EMAIL_PORT = int(os.getenv("FIELDNOTE_SMTP_PORT", "587"))
+    EMAIL_HOST_USER = os.getenv("FIELDNOTE_SMTP_USER", "")
+    EMAIL_HOST_PASSWORD = os.getenv("FIELDNOTE_SMTP_PASSWORD", "")
+    EMAIL_USE_TLS = True
+    if not EMAIL_HOST or not os.getenv("FIELDNOTE_FROM_EMAIL"):
+        raise ImproperlyConfigured("Production requires a configured TLS SMTP server and sender.")
+PASSWORD_RESET_TIMEOUT = 60 * 60
+FIELDNOTE_VERIFICATION_TIMEOUT = 24 * 60 * 60

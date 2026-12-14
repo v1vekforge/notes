@@ -3,7 +3,7 @@
 <title>{% block title %}Fieldnote{% endblock %}</title><link rel="stylesheet" href="{% static 'workspaces/app.css' %}"></head>
 <body><a class="skip" href="#main">Skip to content</a>
 <header><a class="brand" href="{% url 'home' %}"><span aria-hidden="true">✦</span> Fieldnote</a>
-{% if user.is_authenticated %}<form action="{% url 'logout' %}" method="post">{% csrf_token %}<button>Sign out</button></form>{% endif %}</header>
+{% if user.is_authenticated %}<form action="{% url 'logout' %}" method="post">{% csrf_token %}{% if user.email_verified_at %}<a class="button" href="{% url 'password_change' %}">Change password</a> {% endif %}<button>Sign out</button></form>{% endif %}</header>
 <div class="shell {% if not user.is_authenticated %}guest{% endif %}">
 {% if user.is_authenticated %}
 <aside><nav aria-label="Workspace navigation">

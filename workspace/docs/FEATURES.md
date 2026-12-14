@@ -2,7 +2,7 @@
 
 One row per master checklist entry. IDs use PRD section and ordinal; duplicate names retain independent IDs. **Tested** applies only to the named requirement, **Partial** records a working subset, and **Planned** is not implemented or proven. Phase is the primary delivery phase; infrastructure/security gates apply earlier where required.
 
-19 tested · 5 partial · 1082 planned · 1106 total.
+22 tested · 5 partial · 1079 planned · 1106 total.
 
 ## 1. Authentication and user accounts
 
@@ -14,13 +14,13 @@ One row per master checklist entry. IDs use PRD section and ordinal; duplicate n
 | 1.04 | 1 | Google sign-in | Planned | — |
 | 1.05 | 1 | Apple sign-in | Planned | — |
 | 1.06 | 1 | Passkey authentication | Planned | — |
-| 1.07 | 1 | Email verification | Planned | — |
-| 1.08 | 1 | Password reset | Planned | — |
+| 1.07 | 1 | Email verification | Tested | email-link flow, expiry, replay, CSRF and workspace gate tests |
+| 1.08 | 1 | Password reset | Tested | recovery link, password rotation, session and token invalidation tests |
 | 1.09 | 1 | Two-factor authentication | Planned | — |
 | 1.10 | 1 | User profile picture | Planned | — |
 | 1.11 | 1 | Display name customization | Planned | — |
 | 1.12 | 1 | Email address modification | Planned | — |
-| 1.13 | 1 | Password modification | Planned | — |
+| 1.13 | 1 | Password modification | Tested | old-password check and session rotation tests |
 | 1.14 | 1 | Account deletion | Planned | — |
 | 1.15 | 1 | Multiple account support | Planned | — |
 | 1.16 | 1 | Account switching | Planned | — |
