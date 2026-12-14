@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notes</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#23241d;background:#f6f4eb;color-scheme:light}
+*{box-sizing:border-box}body{margin:0}main{width:min(100% - 2rem,67rem);margin:clamp(1.5rem,6vw,5rem) auto}
+header{display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-bottom:1.5rem}
+h1,h2,p{margin:0}h1{font:700 clamp(3rem,10vw,5.5rem)/1 Georgia,serif;letter-spacing:-.055em}h2{font-size:1.2rem}
+.eyebrow{font-size:.75rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#51683a}
+.workspace{display:grid;grid-template-columns:minmax(14rem,1fr) minmax(0,2.1fr);gap:1rem;align-items:start}
+.panel{background:#fffdf6;border:1px solid #dedbcb;border-radius:1.1rem;padding:1.15rem;min-width:0}
+button,input,textarea{font:inherit}button{cursor:pointer}button,input,textarea{border:1px solid #bcb9a8;border-radius:.55rem}
+button{padding:.55rem .85rem;background:#fffdf6;color:inherit;font-weight:650}.primary{background:#344b26;color:white;border-color:#344b26}
+:focus-visible{outline:3px solid #5d7947;outline-offset:3px}
+label{display:block;margin-bottom:.3rem;font-weight:650}input,textarea{width:100%;padding:.65rem .75rem;background:white;color:inherit}
+textarea{min-height:14rem;resize:vertical}form label:not(:first-child){margin-top:1rem}
+ul{list-style:none;margin:.8rem 0 0;padding:0;display:grid;gap:.45rem}
+.note{width:100%;text-align:left;overflow-wrap:anywhere}.note[aria-current=true]{background:#e5eddb;border-color:#7e9768}
+.note time{display:block;font-weight:400;font-size:.78rem;color:#494b40}.empty{color:#54554a;margin-top:.7rem}
+.actions{display:flex;justify-content:space-between;gap:.6rem;margin-top:1rem}.delete{color:#8f301e}.status{min-height:1.5rem;margin-top:.8rem;color:#424c38}
+small{color:#54554a} [hidden]{display:none!important}
+@media(max-width:43rem){.workspace{grid-template-columns:1fr}.editor{order:-1}textarea{min-height:10rem}}
+</style>
+</head>
+<body>
+<main>
+<header><div><p class="eyebrow">Personal notebook</p><h1>Notes</h1></div><button id="new" class="primary" type="button">+ New note</button></header>
+<div class="workspace">
+<section class="panel" aria-label="Saved notes">
+<label for="search">Search notes</label><input id="search" type="search" placeholder="Search title or text" autocomplete="off">
+<p id="empty" class="empty"></p><ul id="list"></ul>
+</section>
+<section class="panel editor" aria-labelledby="heading">
+<h2 id="heading">New note</h2>
+<form id="editor">
+<label for="title">Title</label><input id="title" maxlength="120" placeholder="Untitled note">
+<label for="body">Note</label><textarea id="body" placeholder="Write something…"></textarea>
+<div class="actions"><button type="submit" class="primary">Save note</button><button type="button" id="delete" class="delete" hidden>Delete note</button></div>
+</form>
+<p class="status" id="status" role="status"></p>
+<small>Saved in this browser only. Notes don’t sync between devices.</small>
+</section>
+</div>
+</main>
+<script>
+'use strict';
+const key = 'v1vekforge-notes-v1';
+const $ = id => document.getElementById(id);
+const form = $('editor'), title = $('title'), body = $('body'), search = $('search'), list = $('list'), status = $('status');
+let notes = [], active = null, storageReady = true;
+const announce = message => { status.textContent = message; };
+try {
+  const raw = localStorage.getItem(key);
+  if (raw !== null) {
+    notes = JSON.parse(raw);
+    if (!Array.isArray(notes) || notes.some(n => !n || typeof n.id !== 'string' || typeof n.title !== 'string' || typeof n.body !== 'string' || !Number.isFinite(n.updated))) throw new Error('Invalid notes');
+  }
+} catch {
+  storageReady = false;
+  notes = [];
+  announce('Saved notes could not be loaded. Check your browser storage, then reload.');
+}
+function persist(next) {
+  if (!storageReady) {
+    announce('Storage is unavailable. Your changes have not been saved.');
+    return false;
+  }
+  try {
+    localStorage.setItem(key, JSON.stringify(next));
+    notes = next;
+    return true;
+  } catch {
+    announce('Could not save changes. Check your browser storage and try again.');
+    return false;
+  }
+}
+function render() {
+  const term = search.value.trim().toLowerCase();
+  const matches = notes.filter(n => (n.title + '\n' + n.body).toLowerCase().includes(term)).sort((a,b) => b.updated - a.updated);
+  list.replaceChildren();
+  $('empty').textContent = matches.length ? '' : (term ? 'No matching notes.' : 'No saved notes yet.');
+  $('empty').hidden = matches.length > 0;
+  for (const note of matches) {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'note';
+    if (active === note.id) button.setAttribute('aria-current', 'true');
+    button.textContent = note.title || 'Untitled note';
+    const date = document.createElement('time');
+    date.dateTime = new Date(note.updated).toISOString();
+    date.textContent = new Date(note.updated).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+    button.append(date);
+    button.addEventListener('click', () => {
+      if (active !== note.id && canLeave()) { select(note); title.focus(); }
+    });
+    li.append(button);
+    list.append(li);
+  }
+}
+function canLeave() {
+  const saved = notes.find(n => n.id === active);
+  const changed = title.value.trim() !== (saved?.title ?? '') || body.value !== (saved?.body ?? '');
+  return !changed || confirm('Discard your unsaved changes?');
+}
+function select(note) {
+  active = note?.id ?? null;
+  title.value = note?.title ?? '';
+  body.value = note?.body ?? '';
+  $('heading').textContent = note ? 'Edit note' : 'New note';
+  $('delete').hidden = !note;
+  announce('');
+  render();
+}
+$('new').addEventListener('click', () => { if (canLeave()) { select(); title.focus(); } });
+search.addEventListener('input', render);
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const name = title.value.trim();
+  if (!name && !body.value.trim()) { announce('Write a title or some note text first.'); return; }
+  const id = active ?? (globalThis.crypto?.randomUUID?.() ?? (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2)));
+  const note = {id, title: name, body: body.value, updated: Date.now()};
+  if (!persist([...notes.filter(n => n.id !== id), note])) return;
+  select(note);
+  announce('Note saved.');
+});
+$('delete').addEventListener('click', () => {
+  const note = notes.find(n => n.id === active);
+  if (!note || !confirm('Delete this note permanently?')) return;
+  if (persist(notes.filter(n => n.id !== note.id))) { select(); announce('Note deleted.'); title.focus(); }
+});
+render();
+</script>
+</body>
+</html>
