@@ -1,0 +1,22 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Fieldnote{% endblock %}</title><link rel="stylesheet" href="{% static 'workspaces/app.css' %}"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header><a class="brand" href="{% url 'home' %}"><span aria-hidden="true">✦</span> Fieldnote</a>
+{% if user.is_authenticated %}<form action="{% url 'logout' %}" method="post">{% csrf_token %}{% if user.email_verified_at %}<a class="button" href="{% url 'password_change' %}">Change password</a> {% endif %}<button>Sign out</button></form>{% endif %}</header>
+<div class="shell {% if not user.is_authenticated %}guest{% endif %}">
+{% if user.is_authenticated %}
+<aside><nav aria-label="Workspace navigation">
+<p class="overline">Workspace library</p>
+<ul>{% for w in spaces %}<li><a {% if space.pk == w.pk %}aria-current="true"{% endif %} href="{% url 'workspace' w.pk %}">{{ w.name }}</a></li>{% empty %}<li>No workspaces yet.</li>{% endfor %}</ul>
+<a class="nav-action" href="{% url 'workspace_add' %}">+ New workspace</a>
+{% if space %}<p class="overline">Pages</p><ul>
+{% for p in roots %}<li><form action="{% url 'page_visit' space.pk p.pk %}" method="post">{% csrf_token %}<button class="nav-page">{{ p.title }}</button></form></li>{% empty %}<li>No pages yet.</li>{% endfor %}</ul>
+<a class="nav-action" href="{% url 'page_add' space.pk %}">+ New page</a>
+{% if favourites %}<p class="overline">Favourites</p><ul>{% for visit in favourites %}<li><a href="{% url 'page' visit.page.workspace_id visit.page_id %}">{{ visit.page.title }}</a></li>{% endfor %}</ul>{% endif %}
+{% if recent %}<p class="overline">Recently opened</p><ul>{% for visit in recent %}<li><a href="{% url 'page' visit.page.workspace_id visit.page_id %}">{{ visit.page.title }}</a></li>{% endfor %}</ul>{% endif %}
+<a href="{% url 'trash' space.pk %}">Trash</a>
+<a href="{% url 'workspace_edit' space.pk %}">Settings</a>{% endif %}
+</nav></aside>{% endif %}
+<main id="main">{% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}{% block content %}{% endblock %}</main>
+</div></body></html>

@@ -1,0 +1,4 @@
+{% extends 'workspaces/base.html' %}
+{% block content %}<p class="overline">{{ space.name }}</p><h1>Trash</h1>
+<ul class="cards">{% for p in result %}<li><form class="trash-row" action="{% url 'page_restore' space.pk p.pk %}" method="post">{% csrf_token %}<strong>{{ p.title }}</strong><button>Restore</button></form></li>{% empty %}<li>Trash is empty.</li>{% endfor %}</ul>
+{% include 'workspaces/pagination.html' %}{% endblock %}

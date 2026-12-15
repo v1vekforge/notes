@@ -1,0 +1,7 @@
+{% extends 'workspaces/base.html' %}
+{% block content %}
+{% if state == 'pending' %}<h1>Check your email</h1><p>Open the link sent to {{ user.email }} and confirm your address to access your workspace.</p><form action="{% url 'verification_resend' %}" method="post">{% csrf_token %}<button class="primary">Resend verification link</button></form>
+{% elif state == 'confirm' %}<h1>Verify your email</h1><p>Confirm that this email address belongs to you.</p><form method="post">{% csrf_token %}<button class="primary">Confirm email</button></form>
+{% elif state == 'verified' %}<h1>Email verified</h1><p><a href="{% url 'home' %}">Continue to Fieldnote</a></p>
+{% else %}<h1>Verification link unavailable</h1><p>If it expired or was already used, sign in to check your account or request a new link.</p><a href="{% url 'login' %}">Sign in</a>{% endif %}
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends 'workspaces/base.html' %}
+{% block content %}<p class="overline">Workspace</p><h1>{{ space.name }}</h1>
+{% if space.description %}<p>{{ space.description }}</p>{% endif %}
+<form class="search" method="get"><label for="q">Search this workspace</label><div><input id="q" name="q" type="search" maxlength="160" value="{{ query }}"><button>Search</button></div></form>
+<h2>{% if query %}Search results{% else %}Top-level pages{% endif %}</h2>
+<ul class="cards">{% for p in result %}<li><form action="{% url 'page_visit' space.pk p.pk %}" method="post">{% csrf_token %}<button class="nav-page">{{ p.title }}</button></form></li>{% empty %}<li>{% if query %}No matching pages.{% else %}No pages yet.{% endif %}</li>{% endfor %}</ul>
+{% include 'workspaces/pagination.html' %}<p><a class="button" href="{% url 'page_add' space.pk %}">Create a page</a></p>{% endblock %}
